@@ -15,6 +15,7 @@ import type * as dashboard from "../dashboard.js";
 import type * as invoices from "../invoices.js";
 import type * as lib from "../lib.js";
 import type * as maintenance from "../maintenance.js";
+import type * as plans from "../plans.js";
 import type * as users from "../users.js";
 import type * as workItems from "../workItems.js";
 
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   invoices: typeof invoices;
   lib: typeof lib;
   maintenance: typeof maintenance;
+  plans: typeof plans;
   users: typeof users;
   workItems: typeof workItems;
 }>;

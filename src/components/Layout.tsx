@@ -10,11 +10,12 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import type { EffectivePlan } from "@/lib/plans";
 import { api } from "../../convex/_generated/api";
 import { Button } from "./ui/button";
 import { SiteFooter } from "./SiteFooter";
 import { LogoMark, Wordmark } from "./Logo";
-import { ProBadge } from "./Pro";
+import { PlanBadge, TrialBadge } from "./Pro";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -28,7 +29,11 @@ export function Layout() {
   const { signOut } = useAuthActions();
   const me = useQuery(api.users.current);
   const initial = me?.username?.slice(0, 1).toUpperCase() ?? "F";
-  const isPro = me?.plan === "pro";
+  const plan: EffectivePlan = me?.effectivePlan ?? "free";
+  const isPaid = plan !== "free";
+  const onTrial =
+    me?.plan === "free" && (me?.trialDaysLeft ?? 0) > 0;
+  const trialDays = me?.trialDaysLeft ?? 0;
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -73,17 +78,20 @@ export function Layout() {
         </nav>
 
         <div className="mt-5 px-3">
-          {isPro ? (
+          {isPaid ? (
             <Link
               to="/upgrade"
-              className="block rounded-xl border border-[#D7F27A]/25 bg-[#D7F27A]/10 p-3.5"
+              className="block rounded-xl border border-white/10 bg-white/[0.05] p-3.5"
             >
               <p className="flex items-center gap-1.5 text-xs font-semibold text-[#D7F27A]">
                 <Crown className="size-3.5" />
-                Pro 사용 중
+                {plan === "max" ? "Max 사용 중" : "Pro 사용 중"}
+                {onTrial && <TrialBadge days={trialDays} />}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-white/45">
-                모든 기능이 열려 있습니다. 플랜을 관리하세요.
+                {plan === "max"
+                  ? "고객별 분석과 CSV까지 열려 있습니다."
+                  : "더 깊은 분석이 필요하면 Max로 올리세요."}
               </p>
             </Link>
           ) : (
@@ -93,10 +101,10 @@ export function Layout() {
             >
               <p className="flex items-center gap-1.5 text-xs font-bold">
                 <Sparkles className="size-3.5" />
-                Pro로 잠금 해제
+                30일 무료 체험
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-[#0B1220]/65">
-                매출 분석, PDF 인쇄, 고객 무제한. 데모로 켜 보세요.
+                매출 분석, PDF 인쇄, 고객 무제한을 먼저 써 보세요.
               </p>
             </Link>
           )}
@@ -110,10 +118,16 @@ export function Layout() {
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 truncate text-sm font-medium">
                 {me?.username ?? "…"}
-                {isPro && <ProBadge className="bg-[#D7F27A] text-[#0B1220]" />}
+                <PlanBadge plan={plan} />
               </p>
               <p className="text-[11px] text-white/35">
-                {isPro ? "Pro 플랜" : "무료 플랜"}
+                {plan === "free"
+                  ? "무료 플랜"
+                  : plan === "pro"
+                    ? onTrial
+                      ? "Pro 체험 중"
+                      : "Pro 플랜"
+                    : "Max 플랜"}
               </p>
             </div>
             <Button
@@ -130,13 +144,13 @@ export function Layout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-[#0B1220] px-4 text-white md:hidden print:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 bg-[#0B1220] px-3 text-white md:hidden print:hidden">
           <Link to="/dashboard" className="flex items-center gap-2">
             <LogoMark className="size-8" />
             <span className="text-sm font-semibold">Freebill</span>
-            {isPro && <ProBadge />}
+            <PlanBadge plan={plan} />
           </Link>
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center gap-0">
             {NAV.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
@@ -144,7 +158,7 @@ export function Layout() {
                 aria-label={label}
                 className={({ isActive }) =>
                   cn(
-                    "rounded-lg p-2 text-white/50",
+                    "rounded-lg p-1.5 text-white/50",
                     isActive && "bg-white/10 text-[#D7F27A]",
                   )
                 }
@@ -157,7 +171,7 @@ export function Layout() {
               aria-label="요금제"
               className={({ isActive }) =>
                 cn(
-                  "rounded-lg p-2 text-white/50",
+                  "rounded-lg p-1.5 text-white/50",
                   isActive && "bg-white/10 text-[#D7F27A]",
                 )
               }

@@ -3,8 +3,12 @@ import { defineSchema, defineTable } from "convex/server";
 
 export default defineSchema({
   users: defineTable({
-    plan: v.optional(v.union(v.literal("free"), v.literal("pro"))),
+    plan: v.optional(
+      v.union(v.literal("free"), v.literal("pro"), v.literal("max")),
+    ),
     planSince: v.optional(v.number()),
+    trialStartedAt: v.optional(v.number()),
+    trialEndsAt: v.optional(v.number()),
   }),
 
   customers: defineTable({

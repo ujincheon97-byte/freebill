@@ -20,7 +20,7 @@ import {
 import { api } from "../../convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ProBadge } from "@/components/Pro";
+import { PlanBadge, ProLock, TrialBadge } from "@/components/Pro";
 import {
   STATUS_BADGE,
   STATUS_LABEL,
@@ -33,7 +33,11 @@ import { cn } from "@/lib/utils";
 export function Dashboard() {
   const summary = useQuery(api.dashboard.summary);
   const me = useQuery(api.users.current);
-  const isPro = me?.plan === "pro";
+  const plan = me?.effectivePlan ?? "free";
+  const isPro = plan !== "free";
+  const isMax = plan === "max";
+  const trialDays = me?.trialDaysLeft ?? 0;
+  const onTrial = me?.plan === "free" && trialDays > 0;
   const hour = new Date().getHours();
   const greeting =
     hour < 6 ? "늦은 밤이네요" : hour < 12 ? "좋은 아침이에요" : hour < 18 ? "좋은 오후예요" : "좋은 저녁이에요";
@@ -60,7 +64,7 @@ export function Dashboard() {
           </p>
           <h1 className="mt-1.5 flex flex-wrap items-center gap-2 text-2xl font-semibold sm:text-3xl">
             {greeting}, {me?.username ?? "프리랜서"}님
-            {isPro && <ProBadge />}
+            <PlanBadge plan={plan} />
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             이번 달 받을 돈과 청구할 작업을 한눈에 봅니다.
@@ -81,6 +85,24 @@ export function Dashboard() {
           </Button>
         </div>
       </div>
+
+      {onTrial && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-gradient-to-r from-accent to-white px-4 py-3">
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <TrialBadge days={trialDays} />
+            <span className="text-muted-foreground">
+              Pro 기능을 무료로 쓰는 중입니다. {trialDays}일 뒤에 무료 플랜으로
+              돌아갑니다.
+            </span>
+          </p>
+          <Button asChild size="sm" variant="outline" className="rounded-lg bg-white">
+            <Link to="/upgrade">
+              플랜 보기
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </div>
+      )}
 
       {summary.overdue > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
@@ -133,7 +155,7 @@ export function Dashboard() {
               <h2 className="flex items-center gap-2 font-semibold">
                 <BarChart3 className="size-4 text-primary" />
                 월별 매출
-                {!isPro && <ProBadge />}
+                <PlanBadge plan="pro" />
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 최근 6개월 결제 금액
@@ -239,7 +261,7 @@ export function Dashboard() {
             ))}
           </div>
 
-          {!isPro ? (
+          {plan === "free" ? (
             <Link
               to="/upgrade"
               className="mt-4 flex items-center justify-between rounded-xl bg-[#0B1220] px-4 py-3 text-white"
@@ -247,10 +269,26 @@ export function Dashboard() {
               <span>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-[#D7F27A]">
                   <Crown className="size-3.5" />
-                  Pro 데모
+                  30일 무료 체험
                 </span>
                 <span className="mt-0.5 block text-[11px] text-white/45">
                   매출 분석 · PDF · 고객 무제한
+                </span>
+              </span>
+              <ArrowRight className="size-4 text-white/50" />
+            </Link>
+          ) : plan === "pro" ? (
+            <Link
+              to="/upgrade"
+              className="mt-4 flex items-center justify-between rounded-xl bg-[#0B1220] px-4 py-3 text-white"
+            >
+              <span>
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#F7D488]">
+                  <Sparkles className="size-3.5" />
+                  Max로 올리기
+                </span>
+                <span className="mt-0.5 block text-[11px] text-white/45">
+                  고객별 분석 · CSV 내보내기
                 </span>
               </span>
               <ArrowRight className="size-4 text-white/50" />
@@ -259,15 +297,84 @@ export function Dashboard() {
             <div className="mt-4 rounded-xl bg-[#FAFAF7] px-4 py-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
                 <TrendingUp className="size-3.5" />
-                Pro 기능 사용 중
+                Max 기능 사용 중
               </p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                청구서에서 인쇄 · PDF를 써 보세요.
+                고객별 분석과 CSV 내보내기를 써 보세요.
               </p>
             </div>
           )}
         </section>
       </div>
+
+      <section className="rounded-2xl border border-border bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold">
+              <TrendingUp className="size-4 text-primary" />
+              고객별 매출
+              <PlanBadge plan="max" />
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              결제된 청구서 기준 상위 고객
+            </p>
+          </div>
+          {isMax && summary.paidByCustomer.length > 0 && (
+            <span className="text-xs text-muted-foreground">
+              상위 {summary.paidByCustomer.length}명
+            </span>
+          )}
+        </div>
+
+        {isMax ? (
+          summary.paidByCustomer.length === 0 ? (
+            <p className="mt-6 rounded-xl bg-[#FAFAF7] px-4 py-8 text-center text-sm text-muted-foreground">
+              청구서를 결제됨으로 표시하면 고객별 매출이 쌓입니다.
+            </p>
+          ) : (
+            <ul className="mt-5 space-y-3">
+              {summary.paidByCustomer.map((customer, index) => {
+                const max = summary.paidByCustomer[0]?.total || 1;
+                return (
+                  <li key={customer._id} className="flex items-center gap-3">
+                    <span className="w-4 text-xs font-semibold text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <p className="truncate font-medium">{customer.name}</p>
+                        <span className="shrink-0 font-medium">
+                          {formatCurrency(customer.total)}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{
+                            width: `${Math.max(4, Math.round((customer.total / max) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        결제 {customer.count}건
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        ) : (
+          <div className="mt-4">
+            <ProLock
+              tier="max"
+              compact
+              title="고객별 매출은 Max 기능입니다"
+              description="어느 고객이 가장 많은 매출을 만드는지 한눈에 봅니다."
+            />
+          </div>
+        )}
+      </section>
 
       {!hasData && (
         <div className="rounded-2xl border border-dashed border-border bg-white p-8">

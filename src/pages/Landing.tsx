@@ -19,7 +19,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Wordmark } from "@/components/Logo";
-import { ProBadge } from "@/components/Pro";
+import { PlanBadge, ProBadge } from "@/components/Pro";
 
 const FREE_FEATURES = [
   "고객 3명까지",
@@ -53,6 +53,14 @@ const FAQ = [
   {
     q: "연체는 어떻게 계산되나요?",
     a: "마감일이 지났는데 결제되지 않은 청구서를 자동으로 연체로 표시합니다. 따로 설정할 필요가 없습니다.",
+  },
+  {
+    q: "무료 체험은 어떻게 쓰나요?",
+    a: "가입하면 Pro 기능을 30일 동안 무료로 씁니다. 카드 등록은 필요 없고, 체험은 계정마다 한 번만 가능합니다.",
+  },
+  {
+    q: "Max는 Pro와 뭐가 다른가요?",
+    a: "Max는 Pro 기능에 고객별 매출 분석과 청구서 CSV 내보내기를 더합니다. 매출이 큰 고객을 찾고 장부로 넘길 때 좋습니다.",
   },
 ];
 
@@ -131,7 +139,7 @@ export function Landing() {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-[#D7F27A]/25 bg-[#D7F27A]/10 px-3 py-1 text-xs text-[#D7F27A]">
               <Sparkles className="size-3.5" />
-              v2.0 · 데모 결제 오픈
+              30일 무료 체험 · 데모 결제
             </p>
 
             <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.1] sm:text-6xl xl:text-[68px]">
@@ -404,11 +412,12 @@ export function Landing() {
               필요한 만큼만 쓰세요.
             </h2>
             <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-              Pro는 지금 데모입니다. 카드 정보를 받지 않고 실제 결제도 없습니다.
+              가입하면 Pro 기능을 30일 동안 무료로 씁니다. 유료 플랜은 지금
+              데모라 카드 정보를 받지 않고 실제 결제도 없습니다.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
             <div className="rounded-2xl border border-border bg-white p-7">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">Free</h3>
@@ -477,6 +486,50 @@ export function Landing() {
               </Link>
               <p className="relative mt-3 text-center text-[11px] text-white/35">
                 실제 결제 없음 · 카드 정보 저장 안 함
+              </p>
+            </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-amber-300/60 bg-gradient-to-b from-[#2A1F0C] to-[#14100A] p-7 text-white">
+              <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-amber-300/20 blur-2xl" />
+              <div className="relative flex items-center justify-between">
+                <h3 className="flex items-center gap-2 font-semibold">
+                  Max <PlanBadge plan="max" />
+                </h3>
+                <span className="rounded-full bg-amber-300/15 px-2 py-0.5 text-[10px] text-amber-200">
+                  베스트
+                </span>
+              </div>
+              <p className="relative mt-4 text-3xl font-semibold tracking-tight">
+                ₩19,900
+                <span className="ml-1 text-sm font-normal text-white/50">
+                  / 월
+                </span>
+              </p>
+              <p className="relative mt-2 text-sm text-white/55">
+                고객별 분석과 CSV까지 필요한 분께.
+              </p>
+              <ul className="relative mt-6 space-y-2.5 text-sm">
+                {[
+                  "Pro의 모든 기능",
+                  "고객별 매출 분석",
+                  "청구서 CSV 내보내기",
+                  "가장 빠른 새 기능",
+                ].map((feature) => (
+                  <li key={feature} className="flex items-center gap-2">
+                    <Check className="size-4 text-amber-300" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to="/signup"
+                className="relative mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F7D488] to-[#E3A63C] py-3 text-sm font-semibold text-[#3A2606]"
+              >
+                <Crown className="size-4" />
+                Max 체험하기
+              </Link>
+              <p className="relative mt-3 text-center text-[11px] text-white/35">
+                데모 · 카드 정보 저장 안 함
               </p>
             </div>
           </div>

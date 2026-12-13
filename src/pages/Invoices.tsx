@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "convex/react";
-import { FileText, Search } from "lucide-react";
+import { Download, FileText, Lock, Search } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,39 @@ export function Invoices() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const all = useQuery(api.invoices.list, {});
+  const me = useQuery(api.users.current);
+  const navigate = useNavigate();
+  const isMax = me?.effectivePlan === "max";
+
+  function exportCsv() {
+    if (!isMax) {
+      navigate("/upgrade");
+      return;
+    }
+    const rows = all ?? [];
+    const header = ["번호", "고객", "회사", "발행일", "마감일", "상태", "금액"];
+    const body = rows.map((invoice) => [
+      invoice.number,
+      invoice.customerName,
+      invoice.customerCompany,
+      invoice.issueDate,
+      invoice.dueDate,
+      STATUS_LABEL[invoice.effectiveStatus],
+      String(invoice.total),
+    ]);
+    const csv = [header, ...body]
+      .map((cells) =>
+        cells.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","),
+      )
+      .join("\n");
+    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `freebill-invoices-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   const term = query.trim().toLowerCase();
   const invoices = (all ?? []).filter((invoice) => {
@@ -104,14 +137,30 @@ export function Invoices() {
           ))}
         </div>
 
-        <div className="relative w-full sm:max-w-xs">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="번호, 고객, 회사로 검색"
-            className="h-10 rounded-lg bg-white pl-9"
-          />
+        <div className="flex w-full flex-col gap-2 sm:max-w-md sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="번호, 고객, 회사로 검색"
+              className="h-10 rounded-lg bg-white pl-9"
+            />
+          </div>
+          <Button
+            variant="outline"
+            className="h-10 shrink-0 rounded-lg bg-white"
+            onClick={exportCsv}
+            title={isMax ? "모든 청구서를 CSV로 내려받기" : "Max 기능"}
+          >
+            {isMax ? <Download className="size-4" /> : <Lock className="size-4" />}
+            CSV
+            {!isMax && (
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                MAX
+              </span>
+            )}
+          </Button>
         </div>
       </div>
 

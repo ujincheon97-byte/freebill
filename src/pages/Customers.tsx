@@ -28,7 +28,7 @@ export function Customers() {
   const [q, setQ] = useState("");
   const customers = useQuery(api.customers.list, { q });
   const me = useQuery(api.users.current);
-  const isPro = me?.plan === "pro";
+  const isPro = me?.effectivePlan !== "free";
   const atFreeLimit = !isPro && (customers?.length ?? 0) >= 3;
   const remove = useMutation(api.customers.remove);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -96,10 +96,10 @@ export function Customers() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3">
           <p className="flex items-center gap-2 text-sm">
             <Crown className="size-4 text-primary" />
-            무료 플랜은 고객 3명까지입니다. Pro 데모를 켜면 제한이 없어집니다.
+            무료 플랜은 고객 3명까지입니다. 30일 체험을 시작하면 제한이 없어집니다.
           </p>
           <Button asChild size="sm" className="rounded-lg">
-            <Link to="/upgrade">Pro 데모 켜기</Link>
+            <Link to="/upgrade">체험 시작</Link>
           </Button>
         </div>
       )}
@@ -107,11 +107,11 @@ export function Customers() {
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           <span>{error}</span>
-          {error.includes("Pro") && (
-            <Link to="/upgrade" className="font-medium underline">
-              Pro 보기
-            </Link>
-          )}
+                      {(error.includes("Pro") || error.includes("체험")) && (
+              <Link to="/upgrade" className="font-medium underline">
+                플랜 보기
+              </Link>
+            )}
         </div>
       )}
 

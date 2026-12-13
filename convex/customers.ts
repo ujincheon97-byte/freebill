@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUserId } from "./lib";
+import { resolvePlan } from "./plans";
 
 const rateType = v.union(v.literal("hourly"), v.literal("fixed"));
 
@@ -76,9 +77,9 @@ export const create = mutation({
         .withIndex("by_user", (q) => q.eq("userId", userId))
         .collect(),
     ]);
-    if ((user?.plan ?? "free") !== "pro" && existing.length >= 3) {
+    if (resolvePlan(user) === "free" && existing.length >= 3) {
       throw new Error(
-        "무료 플랜은 고객 3명까지입니다. Pro 데모를 켜면 제한이 없어집니다.",
+        "무료 플랜은 고객 3명까지입니다. 무료 체험을 시작하거나 Pro로 올리면 제한이 없어집니다.",
       );
     }
     return await ctx.db.insert("customers", {

@@ -2,10 +2,11 @@ import { v } from "convex/values";
 import { internalMutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { components } from "./_generated/api";
+import { TRIAL_DAYS, resolvePlan, trialDaysLeft } from "./plans";
 
 /**
  * Creates the app's user row for a new username + password account.
- * The username itself lives in the auth component.
+ * New accounts start with a 30-day Pro trial.
  */
 export const createUser = internalMutation({
   args: {
@@ -16,7 +17,12 @@ export const createUser = internalMutation({
   },
   returns: v.id("users"),
   handler: async (ctx) => {
-    return await ctx.db.insert("users", { plan: "free" });
+    const now = Date.now();
+    return await ctx.db.insert("users", {
+      plan: "free",
+      trialStartedAt: now,
+      trialEndsAt: now + TRIAL_DAYS * 24 * 60 * 60 * 1000,
+    });
   },
 });
 
@@ -36,7 +42,11 @@ export const current = query({
       id: userId,
       username,
       plan: user?.plan ?? "free",
+      effectivePlan: resolvePlan(user),
       planSince: user?.planSince ?? null,
+      trialEndsAt: user?.trialEndsAt ?? null,
+      trialDaysLeft: trialDaysLeft(user?.trialEndsAt),
+      trialUsed: user?.trialStartedAt !== undefined,
     };
   },
 });

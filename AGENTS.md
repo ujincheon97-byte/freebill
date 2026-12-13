@@ -66,9 +66,10 @@ If the backend is not running, the UI cannot load; start `convex dev` first.
 - App pages: `/dashboard`, `/customers`, `/customers/:id`, `/invoices`, `/invoices/:id`, `/calculator`, `/upgrade`.
 - Pages are lazy-loaded in `src/App.tsx`; keep new routes behind `Suspense` so the entry bundle stays small.
 - `/dashboard` reads `api.dashboard.summary` (outstanding, overdue, unbilled, paid this month, revenue by month, recent invoices).
-- Pro is a demo plan stored on the `users` row (`plan`, `planSince`). `api.billing.startDemoPro` / `cancelDemo` toggle it; no card data is stored and no payment provider is connected.
-- Pro gates: revenue chart, invoice print/PDF, and the free customer limit of 3. Free checkout is on `/upgrade`. Keep the demo disclaimer visible.
-- `convex/customers.ts` enforces the 3-customer limit on the server. Use `errorMessage` from `src/lib/errors.ts` to strip Convex wrapper text from errors.
+- Plans are `free`, `pro`, `max` on the `users` row (`plan`, `planSince`), plus a one-time 30-day Pro trial (`trialStartedAt`, `trialEndsAt`). `convex/plans.ts` resolves the effective plan; paid plans win over the trial.
+- Billing is a demo: `api.billing.startDemoPlan({plan})`, `startTrial`, `cancelDemo`. No card data is stored and no payment provider is connected. Keep the demo disclaimer visible.
+- Gates: Pro = unlimited customers, revenue chart, invoice print/PDF. Max = Pro plus top-customer revenue and invoice CSV export. Free = 3-customer limit. Checkout is `/upgrade` with monthly/yearly pricing.
+- New accounts get the trial from `users.createUser`. `convex/customers.ts` enforces the 3-customer limit on the server with `resolvePlan`. Use `errorMessage` from `src/lib/errors.ts` to strip Convex wrapper text from errors.
 - Use existing shadcn/ui components in `src/components/ui` before adding new ones. Keep the neutral theme tokens in `src/index.css`.
 - Destructive actions ask with `window.confirm`. Inline errors in red-600 text; no toast library.
 

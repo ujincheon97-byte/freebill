@@ -86,7 +86,7 @@ export function InvoiceDetail() {
     text: string;
   } | null>(null);
   const emailRef = useRef<HTMLTextAreaElement>(null);
-  const isPro = me?.plan === "pro";
+  const isPro = me?.effectivePlan !== "free";
 
   useEffect(() => {
     if (!copied) return;

@@ -140,8 +140,8 @@ export function Login({ initialMode }: { initialMode: Mode }) {
 
           <ul className="mt-7 space-y-2 text-sm text-white/55">
             {[
+              "가입 후 30일 Pro 무료",
               "고객 3명까지 무료",
-              "마감일 +14일 자동 설정",
               "부가세·원천징수 계산기",
             ].map((item) => (
               <li key={item} className="flex items-center gap-2">
@@ -285,7 +285,7 @@ export function Login({ initialMode }: { initialMode: Mode }) {
             {isSignUp && (
               <p className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-[#FAFAF7] px-3 py-2 text-[11px] text-muted-foreground">
                 <Sparkles className="size-3.5 text-primary" />
-                가입은 무료. Pro는 나중에 데모로 켤 수 있어요.
+                가입하면 Pro 기능을 30일 동안 무료로 써요.
               </p>
             )}
 

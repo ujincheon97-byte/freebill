@@ -77,6 +77,24 @@ export const summary = query({
       };
     });
 
+    const paidByCustomer = customers
+      .map((customer) => {
+        const paid = invoices.filter(
+          (invoice) =>
+            invoice.customerId === customer._id && invoice.status === "paid",
+        );
+        return {
+          _id: customer._id,
+          name: customer.name,
+          company: customer.company,
+          total: paid.reduce((sum, invoice) => sum + invoice.total, 0),
+          count: paid.length,
+        };
+      })
+      .filter((customer) => customer.total > 0)
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 5);
+
     const unbilledByCustomer = customers
       .map((customer) => {
         const items = workItems.filter(
@@ -101,6 +119,7 @@ export const summary = query({
       paidThisMonth,
       issuedThisMonth,
       revenueByMonth,
+      paidByCustomer,
       unbilled: unbilledByCustomer.reduce((sum, c) => sum + c.total, 0),
       unbilledCount: unbilledByCustomer.reduce((sum, c) => sum + c.count, 0),
       recentInvoices: rows

@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as customers from "../customers.js";
+import type * as dashboard from "../dashboard.js";
 import type * as invoices from "../invoices.js";
 import type * as lib from "../lib.js";
 import type * as maintenance from "../maintenance.js";
@@ -25,6 +26,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   customers: typeof customers;
+  dashboard: typeof dashboard;
   invoices: typeof invoices;
   lib: typeof lib;
   maintenance: typeof maintenance;

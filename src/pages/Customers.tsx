@@ -53,8 +53,11 @@ export function Customers() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">고객</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+            Clients
+          </p>
+          <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">고객</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
             고객 {customers?.length ?? 0}명 · 미청구 금액{" "}
             <span className="font-medium text-foreground">
               {formatCurrency(totalUnbilled)}
@@ -62,6 +65,7 @@ export function Customers() {
           </p>
         </div>
         <Button
+          className="rounded-lg"
           onClick={() => {
             setEditing(null);
             setDialogOpen(true);
@@ -72,19 +76,19 @@ export function Customers() {
         </Button>
       </div>
 
-      <div className="relative max-w-sm">
+      <div className="relative w-full max-w-sm">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="이름, 회사, 이메일로 검색"
-          className="pl-9"
+          className="h-10 rounded-lg bg-white pl-9"
         />
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <div className="rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-2xl border border-border bg-white">
         {customers === undefined ? (
           <p className="p-8 text-center text-sm text-muted-foreground">
             불러오는 중…

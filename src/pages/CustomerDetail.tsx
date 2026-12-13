@@ -167,7 +167,12 @@ export function CustomerDetail() {
         </Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold">{customer.name}</h1>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              Client
+            </p>
+            <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">
+              {customer.name}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {customer.company || "회사 없음"} · {customer.email || "이메일 없음"}
             </p>
@@ -237,7 +242,7 @@ export function CustomerDetail() {
           </Button>
         </div>
 
-        <div className="rounded-xl border border-border bg-card">
+        <div className="overflow-hidden rounded-2xl border border-border bg-white">
           {workItems === undefined ? (
             <p className="p-8 text-center text-sm text-muted-foreground">
               불러오는 중…
@@ -365,7 +370,7 @@ export function CustomerDetail() {
             <Link to="/invoices">전체 보기</Link>
           </Button>
         </div>
-        <div className="rounded-xl border border-border bg-card">
+        <div className="overflow-hidden rounded-2xl border border-border bg-white">
           {invoices === undefined ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               불러오는 중…
@@ -444,7 +449,7 @@ function Stat({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-2xl border border-border bg-white p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-xl font-semibold">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}

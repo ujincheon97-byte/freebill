@@ -62,7 +62,9 @@ If the backend is not running, the UI cannot load; start `convex dev` first.
 
 - Korean copy, KRW formatted with `formatCurrency` (`src/lib/format.ts`). Dates shown as `2026. 12. 13.`.
 - Status labels/colors come from `STATUS_LABEL` and `STATUS_BADGE`; do not hardcode new ones.
-- Pages: `/customers`, `/customers/:id`, `/invoices`, `/invoices/:id`; `/login` is rendered by `Unauthenticated` in `src/App.tsx`.
+- Public pages (signed out): `/` landing, `/login`, `/signup`. Signed-in users are redirected to `/dashboard`.
+- App pages: `/dashboard`, `/customers`, `/customers/:id`, `/invoices`, `/invoices/:id`.
+- `/dashboard` reads `api.dashboard.summary` (outstanding, overdue, unbilled, paid this month, recent invoices).
 - Use existing shadcn/ui components in `src/components/ui` before adding new ones. Keep the neutral theme tokens in `src/index.css`.
 - Destructive actions ask with `window.confirm`. Inline errors in red-600 text; no toast library.
 

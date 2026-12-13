@@ -3,26 +3,26 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.002 250);
-  --foreground: oklch(0.2 0.01 260);
+  --radius: 0.75rem;
+  --background: oklch(0.985 0.006 95);
+  --foreground: oklch(0.21 0.015 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.01 260);
+  --card-foreground: oklch(0.21 0.015 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.01 260);
-  --primary: oklch(0.5 0.16 255);
+  --popover-foreground: oklch(0.21 0.015 260);
+  --primary: oklch(0.43 0.1 158);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.005 255);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.96 0.005 255);
+  --secondary: oklch(0.96 0.008 100);
+  --secondary-foreground: oklch(0.25 0.015 260);
+  --muted: oklch(0.96 0.008 100);
   --muted-foreground: oklch(0.52 0.02 260);
-  --accent: oklch(0.95 0.015 255);
-  --accent-foreground: oklch(0.25 0.01 260);
-  --destructive: oklch(0.58 0.22 27);
+  --accent: oklch(0.95 0.025 145);
+  --accent-foreground: oklch(0.25 0.03 160);
+  --destructive: oklch(0.57 0.21 27);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.91 0.005 255);
-  --input: oklch(0.91 0.005 255);
-  --ring: oklch(0.62 0.12 255);
+  --border: oklch(0.9 0.008 100);
+  --input: oklch(0.89 0.008 100);
+  --ring: oklch(0.55 0.09 158);
 }
 
 @theme inline {
@@ -49,11 +49,15 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
 }
 
 @layer base {
   * {
     @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -65,10 +69,15 @@
       "Segoe UI",
       "Noto Sans KR",
       sans-serif;
+    word-break: keep-all;
   }
   h1,
   h2,
   h3 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
+  }
+  ::selection {
+    background: oklch(0.88 0.1 150);
+    color: oklch(0.2 0.03 160);
   }
 }

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "convex/react";
-import { FileText } from "lucide-react";
+import { FileText, Search } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -16,6 +17,7 @@ import {
 import {
   STATUS_BADGE,
   STATUS_LABEL,
+  daysLeft,
   formatCurrency,
   formatDate,
 } from "@/lib/format";
@@ -33,13 +35,25 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 export function Invoices() {
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
   const all = useQuery(api.invoices.list, {});
-  const invoices = (all ?? []).filter(
-    (invoice) => filter === "all" || invoice.effectiveStatus === filter,
-  );
+
+  const term = query.trim().toLowerCase();
+  const invoices = (all ?? []).filter((invoice) => {
+    const byStatus = filter === "all" || invoice.effectiveStatus === filter;
+    const byTerm =
+      !term ||
+      [invoice.number, invoice.customerName, invoice.customerCompany].some(
+        (field) => field.toLowerCase().includes(term),
+      );
+    return byStatus && byTerm;
+  });
 
   const outstanding = (all ?? [])
-    .filter((i) => i.effectiveStatus === "pending" || i.effectiveStatus === "overdue")
+    .filter(
+      (i) =>
+        i.effectiveStatus === "pending" || i.effectiveStatus === "overdue",
+    )
     .reduce((sum, i) => sum + i.total, 0);
   const overdue = (all ?? [])
     .filter((i) => i.effectiveStatus === "overdue")
@@ -49,10 +63,13 @@ export function Invoices() {
     .reduce((sum, i) => sum + i.total, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <h1 className="text-2xl font-semibold">청구서</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+          Billing
+        </p>
+        <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">청구서</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
           마감일이 지난 미결제 청구서는 자동으로 연체로 표시됩니다.
         </p>
       </div>
@@ -63,26 +80,44 @@ export function Invoices() {
           label="연체 금액"
           value={formatCurrency(overdue)}
           tone={overdue > 0 ? "danger" : "normal"}
+          hint={overdue > 0 ? "빨리 연락하세요" : "연체 없음"}
         />
-        <Summary label="결제 완료" value={formatCurrency(paid)} />
+        <Summary label="결제 완료" value={formatCurrency(paid)} tone="success" />
       </div>
 
-      <div className="flex flex-wrap gap-1">
-        {FILTERS.map((item) => (
-          <Button
-            key={item.value}
-            size="sm"
-            variant={filter === item.value ? "default" : "ghost"}
-            onClick={() => setFilter(item.value)}
-          >
-            {item.label}
-          </Button>
-        ))}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1 rounded-full border border-border bg-white p-1">
+          {FILTERS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setFilter(item.value)}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-sm transition-colors",
+                filter === item.value
+                  ? "bg-[#0B1220] font-medium text-white"
+                  : "text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="번호, 고객, 회사로 검색"
+            className="h-10 rounded-lg bg-white pl-9"
+          />
+        </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-2xl border border-border bg-white">
         {all === undefined ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">
+          <p className="p-10 text-center text-sm text-muted-foreground">
             불러오는 중…
           </p>
         ) : invoices.length === 0 ? (
@@ -91,66 +126,88 @@ export function Invoices() {
               <FileText className="size-6 text-muted-foreground" />
             </div>
             <div>
-              <p className="font-medium">청구서가 없습니다.</p>
+              <p className="font-medium">
+                {term || filter !== "all"
+                  ? "조건에 맞는 청구서가 없습니다."
+                  : "아직 청구서가 없습니다."}
+              </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                고객 상세 페이지에서 미청구 작업을 선택해 만드세요.
+                {term || filter !== "all"
+                  ? "검색어나 상태를 바꿔 보세요."
+                  : "고객 상세에서 미청구 작업을 선택해 만드세요."}
               </p>
             </div>
-            <Button asChild variant="outline">
-              <Link to="/customers">고객 목록으로</Link>
-            </Button>
+            {!term && filter === "all" && (
+              <Button asChild variant="outline" className="rounded-lg">
+                <Link to="/customers">고객 목록으로</Link>
+              </Button>
+            )}
           </div>
         ) : (
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>번호</TableHead>
+              <TableRow className="bg-[#FAFAF7] hover:bg-[#FAFAF7]">
+                <TableHead className="pl-5">번호</TableHead>
                 <TableHead>고객</TableHead>
                 <TableHead>발행일</TableHead>
                 <TableHead>마감일</TableHead>
                 <TableHead className="text-right">금액</TableHead>
-                <TableHead>상태</TableHead>
+                <TableHead className="pr-5">상태</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {invoices.map((invoice) => (
-                <TableRow key={invoice._id}>
-                  <TableCell>
-                    <Link
-                      to={`/invoices/${invoice._id}`}
-                      className="font-medium hover:underline"
-                    >
-                      {invoice.number}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <p>{invoice.customerName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {invoice.customerCompany}
-                    </p>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDate(invoice.issueDate)}
-                  </TableCell>
-                  <TableCell
-                    className={cn(
-                      invoice.effectiveStatus === "overdue"
-                        ? "font-medium text-red-600"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {formatDate(invoice.dueDate)}
-                  </TableCell>
-                  <TableCell className="text-right font-medium">
-                    {formatCurrency(invoice.total)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={STATUS_BADGE[invoice.effectiveStatus]}>
-                      {STATUS_LABEL[invoice.effectiveStatus]}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {invoices.map((invoice) => {
+                const left = daysLeft(invoice.dueDate);
+                return (
+                  <TableRow key={invoice._id}>
+                    <TableCell className="pl-5">
+                      <Link
+                        to={`/invoices/${invoice._id}`}
+                        className="font-medium hover:underline"
+                      >
+                        {invoice.number}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <p>{invoice.customerName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {invoice.customerCompany}
+                      </p>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {formatDate(invoice.issueDate)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <span
+                        className={cn(
+                          invoice.effectiveStatus === "overdue"
+                            ? "font-medium text-red-600"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {formatDate(invoice.dueDate)}
+                      </span>
+                      {invoice.effectiveStatus === "overdue" ? (
+                        <span className="ml-1.5 text-xs font-medium text-red-600">
+                          {Math.abs(left)}일 지남
+                        </span>
+                      ) : invoice.effectiveStatus === "pending" ? (
+                        <span className="ml-1.5 text-xs text-amber-700">
+                          {left === 0 ? "오늘 마감" : `D-${left}`}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-right font-medium">
+                      {formatCurrency(invoice.total)}
+                    </TableCell>
+                    <TableCell className="pr-5">
+                      <Badge variant={STATUS_BADGE[invoice.effectiveStatus]}>
+                        {STATUS_LABEL[invoice.effectiveStatus]}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
@@ -162,23 +219,27 @@ export function Invoices() {
 function Summary({
   label,
   value,
+  hint,
   tone = "normal",
 }: {
   label: string;
   value: string;
-  tone?: "normal" | "danger";
+  hint?: string;
+  tone?: "normal" | "danger" | "success";
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-2xl border border-border bg-white p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p
         className={cn(
-          "mt-1 text-xl font-semibold",
+          "mt-2 text-2xl font-semibold tracking-tight",
           tone === "danger" && "text-red-600",
+          tone === "success" && "text-emerald-700",
         )}
       >
         {value}
       </p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

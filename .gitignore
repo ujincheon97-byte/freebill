@@ -1,0 +1,7 @@
+node_modules
+dist
+.freebuff
+.env.local
+.env
+.convex
+*.local

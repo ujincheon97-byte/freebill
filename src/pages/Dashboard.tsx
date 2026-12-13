@@ -2,18 +2,25 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "convex/react";
 import {
-  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   BellRing,
+  Calculator as CalculatorIcon,
   CheckCircle2,
+  ClipboardList,
+  Crown,
   FileText,
+  Lock,
   Plus,
+  Sparkles,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProBadge } from "@/components/Pro";
 import {
   STATUS_BADGE,
   STATUS_LABEL,
@@ -25,6 +32,11 @@ import { cn } from "@/lib/utils";
 
 export function Dashboard() {
   const summary = useQuery(api.dashboard.summary);
+  const me = useQuery(api.users.current);
+  const isPro = me?.plan === "pro";
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 6 ? "늦은 밤이네요" : hour < 12 ? "좋은 아침이에요" : hour < 18 ? "좋은 오후예요" : "좋은 저녁이에요";
 
   if (summary === undefined) {
     return (
@@ -36,6 +48,8 @@ export function Dashboard() {
 
   const hasData =
     summary.recentInvoices.length > 0 || summary.unbilledCustomers.length > 0;
+  const chartMax = Math.max(...summary.revenueByMonth.map((m) => m.amount), 1);
+  const chartTotal = summary.revenueByMonth.reduce((sum, m) => sum + m.amount, 0);
 
   return (
     <div className="space-y-8">
@@ -44,20 +58,43 @@ export function Dashboard() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
             Overview
           </p>
-          <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">
-            대시보드
+          <h1 className="mt-1.5 flex flex-wrap items-center gap-2 text-2xl font-semibold sm:text-3xl">
+            {greeting}, {me?.username ?? "프리랜서"}님
+            {isPro && <ProBadge />}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             이번 달 받을 돈과 청구할 작업을 한눈에 봅니다.
           </p>
         </div>
-        <Button asChild className="rounded-lg">
-          <Link to="/customers">
-            <Plus className="size-4" />
-            청구서 만들기
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" className="rounded-lg bg-white">
+            <Link to="/calculator">
+              <CalculatorIcon className="size-4" />
+              계산기
+            </Link>
+          </Button>
+          <Button asChild className="rounded-lg">
+            <Link to="/customers">
+              <Plus className="size-4" />
+              청구서 만들기
+            </Link>
+          </Button>
+        </div>
       </div>
+
+      {summary.overdue > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+          <p className="flex items-center gap-2 text-sm text-red-800">
+            <BellRing className="size-4" />
+            연체 청구서 {summary.overdueCount}건,{" "}
+            <span className="font-semibold">{formatCurrency(summary.overdue)}</span>
+            가 아직 결제되지 않았습니다.
+          </p>
+          <Button asChild size="sm" variant="outline" className="border-red-200 bg-white">
+            <Link to="/invoices">연체 보기</Link>
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat
@@ -77,7 +114,7 @@ export function Dashboard() {
           label="미청구"
           hint={`${summary.unbilledCount}건 · 아직 청구 전`}
           value={formatCurrency(summary.unbilled)}
-          icon={<FileText className="size-4" />}
+          icon={<ClipboardList className="size-4" />}
           tone={summary.unbilled > 0 ? "accent" : "normal"}
         />
         <Stat
@@ -89,21 +126,148 @@ export function Dashboard() {
         />
       </div>
 
-      {summary.overdue > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-          <p className="flex items-center gap-2 text-sm text-red-800">
-            <AlertTriangle className="size-4" />
-            연체 청구서 {summary.overdueCount}건,{" "}
-            <span className="font-semibold">
-              {formatCurrency(summary.overdue)}
-            </span>
-            가 아직 결제되지 않았습니다.
-          </p>
-          <Button asChild size="sm" variant="outline" className="border-red-200 bg-white">
-            <Link to="/invoices">연체 보기</Link>
-          </Button>
-        </div>
-      )}
+      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <section className="relative overflow-hidden rounded-2xl border border-border bg-white p-5 sm:p-6">
+          <div className="flex items-start justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 font-semibold">
+                <BarChart3 className="size-4 text-primary" />
+                월별 매출
+                {!isPro && <ProBadge />}
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                최근 6개월 결제 금액
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] text-muted-foreground">6개월 합계</p>
+              <p className="text-lg font-semibold tracking-tight">
+                {isPro ? formatCurrency(chartTotal) : "Pro 전용"}
+              </p>
+            </div>
+          </div>
+
+          <div className={cn("mt-6", !isPro && "pointer-events-none blur-[6px] select-none")}>
+            <div className="flex h-36 gap-2 sm:gap-3">
+              {summary.revenueByMonth.map((month, index) => {
+                const height = Math.max(4, Math.round((month.amount / chartMax) * 100));
+                const current = index === summary.revenueByMonth.length - 1;
+                return (
+                  <div key={month.key} className="flex h-full flex-1 flex-col">
+                    <div className="flex flex-1 items-end">
+                      <div
+                        className={cn(
+                          "w-full rounded-t-lg transition-colors",
+                          current ? "bg-primary" : "bg-primary/25",
+                        )}
+                        style={{ height: `${height}%` }}
+                        title={formatCurrency(month.amount)}
+                      />
+                    </div>
+                    <span
+                      className={cn(
+                        "mt-2 text-center text-[10px]",
+                        current ? "font-semibold text-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      {month.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {!isPro && (
+            <div className="absolute inset-x-0 bottom-0 top-16 flex flex-col items-center justify-center gap-2 bg-gradient-to-t from-white via-white/90 to-white/40 px-6 text-center">
+              <span className="grid size-9 place-items-center rounded-xl bg-[#0B1220] text-[#D7F27A]">
+                <Lock className="size-4" />
+              </span>
+              <p className="text-sm font-semibold">매출 분석은 Pro 기능입니다</p>
+              <p className="max-w-xs text-xs text-muted-foreground">
+                데모 결제로 바로 열 수 있습니다. 실제 결제는 없습니다.
+              </p>
+              <Button asChild size="sm" className="mt-1 rounded-lg">
+                <Link to="/upgrade">Pro 데모 켜기</Link>
+              </Button>
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-border bg-white p-5 sm:p-6">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Sparkles className="size-4 text-primary" />
+            빠른 실행
+          </h2>
+          <div className="mt-4 space-y-2">
+            {[
+              {
+                to: "/customers",
+                icon: Plus,
+                title: "고객 추가",
+                body: "이름과 단가를 등록합니다.",
+              },
+              {
+                to: "/calculator",
+                icon: CalculatorIcon,
+                title: "세금 계산기",
+                body: "부가세·원천징수를 계산합니다.",
+              },
+              {
+                to: "/invoices",
+                icon: FileText,
+                title: "청구서 관리",
+                body: "연체와 결제 상태를 봅니다.",
+              },
+            ].map(({ to, icon: Icon, title, body }) => (
+              <Link
+                key={to}
+                to={to}
+                className="group flex items-center gap-3 rounded-xl border border-transparent px-2 py-2.5 transition-colors hover:border-border hover:bg-[#FAFAF7]"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-primary">
+                  <Icon className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{title}</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    {body}
+                  </span>
+                </span>
+                <ArrowUpRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+              </Link>
+            ))}
+          </div>
+
+          {!isPro ? (
+            <Link
+              to="/upgrade"
+              className="mt-4 flex items-center justify-between rounded-xl bg-[#0B1220] px-4 py-3 text-white"
+            >
+              <span>
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#D7F27A]">
+                  <Crown className="size-3.5" />
+                  Pro 데모
+                </span>
+                <span className="mt-0.5 block text-[11px] text-white/45">
+                  매출 분석 · PDF · 고객 무제한
+                </span>
+              </span>
+              <ArrowRight className="size-4 text-white/50" />
+            </Link>
+          ) : (
+            <div className="mt-4 rounded-xl bg-[#FAFAF7] px-4 py-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                <TrendingUp className="size-3.5" />
+                Pro 기능 사용 중
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                청구서에서 인쇄 · PDF를 써 보세요.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
 
       {!hasData && (
         <div className="rounded-2xl border border-dashed border-border bg-white p-8">
@@ -202,9 +366,7 @@ export function Dashboard() {
                       {customer.name.slice(0, 1)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {customer.name}
-                      </p>
+                      <p className="truncate text-sm font-medium">{customer.name}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {customer.company || "회사 없음"} · {customer.count}건
                       </p>

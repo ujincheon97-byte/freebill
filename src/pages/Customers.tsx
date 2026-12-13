@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
-import { Plus, Search, Trash2, Users } from "lucide-react";
+import { Crown, Plus, Search, Trash2, Users } from "lucide-react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import { CustomerDialog } from "@/components/CustomerDialog";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { errorMessage } from "@/lib/errors";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,9 @@ type Customer = {
 export function Customers() {
   const [q, setQ] = useState("");
   const customers = useQuery(api.customers.list, { q });
+  const me = useQuery(api.users.current);
+  const isPro = me?.plan === "pro";
+  const atFreeLimit = !isPro && (customers?.length ?? 0) >= 3;
   const remove = useMutation(api.customers.remove);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
@@ -45,7 +49,7 @@ export function Customers() {
     try {
       await remove({ id: customer._id });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "삭제하지 못했습니다.");
+      setError(errorMessage(cause, "삭제하지 못했습니다."));
     }
   }
 
@@ -58,7 +62,9 @@ export function Customers() {
           </p>
           <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">고객</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            고객 {customers?.length ?? 0}명 · 미청구 금액{" "}
+            고객 {customers?.length ?? 0}명
+            {!isPro && <span className="text-muted-foreground"> / 3명</span>}
+            {" "}· 미청구 금액{" "}
             <span className="font-medium text-foreground">
               {formatCurrency(totalUnbilled)}
             </span>
@@ -86,7 +92,28 @@ export function Customers() {
         />
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {atFreeLimit && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3">
+          <p className="flex items-center gap-2 text-sm">
+            <Crown className="size-4 text-primary" />
+            무료 플랜은 고객 3명까지입니다. Pro 데모를 켜면 제한이 없어집니다.
+          </p>
+          <Button asChild size="sm" className="rounded-lg">
+            <Link to="/upgrade">Pro 데모 켜기</Link>
+          </Button>
+        </div>
+      )}
+
+      {error && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <span>{error}</span>
+          {error.includes("Pro") && (
+            <Link to="/upgrade" className="font-medium underline">
+              Pro 보기
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-border bg-white">
         {customers === undefined ? (

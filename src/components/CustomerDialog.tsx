@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./ui/dialog";
+import { errorMessage } from "@/lib/errors";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
@@ -90,7 +91,7 @@ export function CustomerDialog({ open, onOpenChange, customer, onSaved }: Props)
       onOpenChange(false);
       onSaved?.(id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "저장하지 못했습니다.");
+      setError(errorMessage(cause, "저장하지 못했습니다."));
     } finally {
       setPending(false);
     }

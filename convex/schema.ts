@@ -2,7 +2,10 @@ import { v } from "convex/values";
 import { defineSchema, defineTable } from "convex/server";
 
 export default defineSchema({
-  users: defineTable({}),
+  users: defineTable({
+    plan: v.optional(v.union(v.literal("free"), v.literal("pro"))),
+    planSince: v.optional(v.number()),
+  }),
 
   customers: defineTable({
     userId: v.id("users"),

@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Copy,
   Loader2,
+  Lock,
+  Printer,
   Send,
   Trash2,
   Undo2,
@@ -14,6 +16,7 @@ import {
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
+import { errorMessage } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -83,6 +86,7 @@ export function InvoiceDetail() {
     text: string;
   } | null>(null);
   const emailRef = useRef<HTMLTextAreaElement>(null);
+  const isPro = me?.plan === "pro";
 
   useEffect(() => {
     if (!copied) return;
@@ -144,7 +148,7 @@ export function InvoiceDetail() {
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : fallback);
+      setError(errorMessage(cause, fallback));
     } finally {
       setPending(false);
     }
@@ -168,6 +172,14 @@ export function InvoiceDetail() {
     });
   }
 
+  function handlePrint() {
+    if (!isPro) {
+      navigate("/upgrade");
+      return;
+    }
+    window.print();
+  }
+
   async function handleDelete() {
     if (!window.confirm(`${invoiceNumber} 청구서를 삭제할까요? 작업 항목은 미청구로 돌아갑니다.`)) {
       return;
@@ -178,7 +190,7 @@ export function InvoiceDetail() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="print:hidden">
         <Link
           to="/invoices"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -188,15 +200,35 @@ export function InvoiceDetail() {
         </Link>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">{invoice.number}</h1>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              Invoice
+            </p>
+            <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">
+              {invoice.number}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {invoice.customer?.company || invoice.customer?.name} ·{" "}
               {formatDate(invoice.issueDate)} 발행
             </p>
           </div>
-          <Badge variant={STATUS_BADGE[status]} className="text-sm">
-            {STATUS_LABEL[status]}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant={STATUS_BADGE[status]} className="text-sm">
+              {STATUS_LABEL[status]}
+            </Badge>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-lg bg-white"
+              onClick={handlePrint}
+            >
+              {isPro ? (
+                <Printer className="size-4" />
+              ) : (
+                <Lock className="size-4" />
+              )}
+              인쇄 · PDF
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -210,7 +242,7 @@ export function InvoiceDetail() {
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="print-card lg:col-span-2">
           <CardContent className="p-8">
             <div className="flex items-start justify-between">
               <div>
@@ -301,7 +333,7 @@ export function InvoiceDetail() {
           </CardContent>
         </Card>
 
-        <div className="space-y-6">
+        <div className="space-y-6 print:hidden">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">상태 변경</CardTitle>

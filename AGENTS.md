@@ -63,8 +63,12 @@ If the backend is not running, the UI cannot load; start `convex dev` first.
 - Korean copy, KRW formatted with `formatCurrency` (`src/lib/format.ts`). Dates shown as `2026. 12. 13.`.
 - Status labels/colors come from `STATUS_LABEL` and `STATUS_BADGE`; do not hardcode new ones.
 - Public pages (signed out): `/` landing, `/login`, `/signup`. Signed-in users are redirected to `/dashboard`.
-- App pages: `/dashboard`, `/customers`, `/customers/:id`, `/invoices`, `/invoices/:id`.
-- `/dashboard` reads `api.dashboard.summary` (outstanding, overdue, unbilled, paid this month, recent invoices).
+- App pages: `/dashboard`, `/customers`, `/customers/:id`, `/invoices`, `/invoices/:id`, `/calculator`, `/upgrade`.
+- Pages are lazy-loaded in `src/App.tsx`; keep new routes behind `Suspense` so the entry bundle stays small.
+- `/dashboard` reads `api.dashboard.summary` (outstanding, overdue, unbilled, paid this month, revenue by month, recent invoices).
+- Pro is a demo plan stored on the `users` row (`plan`, `planSince`). `api.billing.startDemoPro` / `cancelDemo` toggle it; no card data is stored and no payment provider is connected.
+- Pro gates: revenue chart, invoice print/PDF, and the free customer limit of 3. Free checkout is on `/upgrade`. Keep the demo disclaimer visible.
+- `convex/customers.ts` enforces the 3-customer limit on the server. Use `errorMessage` from `src/lib/errors.ts` to strip Convex wrapper text from errors.
 - Use existing shadcn/ui components in `src/components/ui` before adding new ones. Keep the neutral theme tokens in `src/index.css`.
 - Destructive actions ask with `window.confirm`. Inline errors in red-600 text; no toast library.
 

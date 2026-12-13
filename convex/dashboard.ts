@@ -24,6 +24,23 @@ export const summary = query({
     const month = today().slice(0, 7);
     const customerName = new Map(customers.map((c) => [c._id, c.name]));
 
+    const now = new Date();
+    const revenueByMonth = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const paid = invoices.filter(
+        (invoice) =>
+          invoice.status === "paid" &&
+          invoice.paidAt !== undefined &&
+          new Date(invoice.paidAt).toISOString().slice(0, 7) === key,
+      );
+      return {
+        key,
+        label: `${date.getMonth() + 1}월`,
+        amount: paid.reduce((sum, invoice) => sum + invoice.total, 0),
+      };
+    });
+
     let outstanding = 0;
     let overdue = 0;
     let overdueCount = 0;
@@ -83,6 +100,7 @@ export const summary = query({
       overdueCount,
       paidThisMonth,
       issuedThisMonth,
+      revenueByMonth,
       unbilled: unbilledByCustomer.reduce((sum, c) => sum + c.total, 0),
       unbilledCount: unbilledByCustomer.reduce((sum, c) => sum + c.count, 0),
       recentInvoices: rows

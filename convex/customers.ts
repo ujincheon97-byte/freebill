@@ -69,6 +69,18 @@ export const create = mutation({
     if (args.rate < 0) {
       throw new Error("단가는 0 이상이어야 합니다.");
     }
+    const [user, existing] = await Promise.all([
+      ctx.db.get(userId),
+      ctx.db
+        .query("customers")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect(),
+    ]);
+    if ((user?.plan ?? "free") !== "pro" && existing.length >= 3) {
+      throw new Error(
+        "무료 플랜은 고객 3명까지입니다. Pro 데모를 켜면 제한이 없어집니다.",
+      );
+    }
     return await ctx.db.insert("customers", {
       userId,
       name,

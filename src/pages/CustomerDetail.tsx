@@ -12,6 +12,7 @@ import {
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import { CustomerDialog } from "@/components/CustomerDialog";
+import { errorMessage } from "@/lib/errors";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -104,7 +105,7 @@ export function CustomerDetail() {
       setSelected(new Set());
       navigate(`/invoices/${invoiceId}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "청구서를 만들지 못했습니다.");
+      setError(errorMessage(cause, "청구서를 만들지 못했습니다."));
     } finally {
       setCreating(false);
     }
@@ -131,7 +132,7 @@ export function CustomerDetail() {
         return next;
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "삭제하지 못했습니다.");
+      setError(errorMessage(cause, "삭제하지 못했습니다."));
     }
   }
 

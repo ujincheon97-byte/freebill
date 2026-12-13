@@ -16,7 +16,7 @@ export const createUser = internalMutation({
   },
   returns: v.id("users"),
   handler: async (ctx) => {
-    return await ctx.db.insert("users", {});
+    return await ctx.db.insert("users", { plan: "free" });
   },
 });
 
@@ -28,10 +28,15 @@ export const current = query({
     if (userId === null) {
       return null;
     }
-    const username = await ctx.runQuery(
-      components.authUsername.public.getUsername,
-      { userId },
-    );
-    return { id: userId, username };
+    const [username, user] = await Promise.all([
+      ctx.runQuery(components.authUsername.public.getUsername, { userId }),
+      ctx.db.get(userId),
+    ]);
+    return {
+      id: userId,
+      username,
+      plan: user?.plan ?? "free",
+      planSince: user?.planSince ?? null,
+    };
   },
 });
